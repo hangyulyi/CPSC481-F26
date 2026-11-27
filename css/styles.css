@@ -281,6 +281,8 @@ label { font-size: 15px; }
   align-items: center;
   gap: 20px;
 }
+.archived-job-details { margin-top: 14px; }
+.archived-job-details summary { cursor: pointer; font-weight: 700; }
 
 /* Employer */
 .employer-header {

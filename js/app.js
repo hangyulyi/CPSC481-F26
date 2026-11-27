@@ -126,6 +126,8 @@ let search = "";
 let sort = "default";
 let filters = { durations: [], regions: [], workTypes: [] };
 let employerDraft = null;
+let employerPreview = null;
+let editingJobId = null;
 
 function save() {
   // State is intentionally kept in memory and resets when the page is loaded again.
@@ -273,11 +275,17 @@ function showEmployerPage(page) {
   const titles = {
     dashboard: "Dashboard", create: "Create Job Posting",
     applications: "Applications List", manage: "Manage Job Postings",
-    applicants: "Applications for Job",
+    applicants: "Applications for Job", preview: "Preview Job Posting",
     review: "Review Applicant Package"
   };
   $("employerTitle").textContent = titles[page] || "Employer";
-  const activePage = ["applicants", "review"].includes(page) ? "applications" : page;
+  const activePage = ["applicants", "review"].includes(page)
+    ? "applications"
+    : page === "preview"
+      ? (employerPreview?.editId ? "manage" : "create")
+      : page === "create" && editingJobId
+        ? "manage"
+        : page;
   document.querySelectorAll(".employer-tab").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.employerPage === activePage);
   });
@@ -285,6 +293,7 @@ function showEmployerPage(page) {
   if (page === "create") renderCreate();
   if (page === "applications") renderEmployerApplications();
   if (page === "manage") renderManage();
+  if (page === "preview") renderPreview();
   if (page === "applicants") renderApplicants();
   if (page === "review") renderReview();
 }
@@ -421,7 +430,14 @@ function renderJobs() {
       <button class="btn primary" id="confirmApply">Submit Application</button></div>`);
     $("confirmApply").addEventListener("click", () => {
       state.applications.push({ id: "student-" + job.id, jobId: job.id, applicantId: "student",
-        date: new Date().toISOString().slice(0, 10), status: "Applied" });
+        date: new Date().toISOString().slice(0, 10), status: "Applied",
+        jobSnapshot: {
+          title: job.title, company: job.company, location: job.location,
+          duration: job.duration, workType: job.workType, start: job.start,
+          end: job.end, deadline: job.deadline, skills: [...job.skills],
+          description: job.description
+        }
+      });
       save(); closeModal(); renderJobs(); toast("Application submitted successfully.");
     });
   });
@@ -436,8 +452,25 @@ function renderStudentApplications() {
   $("studentApplicationList").innerHTML = apps.length
     ? apps.map(app => {
       const job = getJob(app.jobId);
-      if (!job) return `<div class="card empty"><h3>Job no longer available</h3>
-        <p>This posting was removed, but your application record remains.</p></div>`;
+      if (!job) {
+        const snapshot = app.jobSnapshot;
+        if (!snapshot) return `<div class="card empty"><h3>Job no longer available</h3>
+          <p>This posting was removed, but your application record remains.</p></div>`;
+        return `<div class="card application-card">
+          <div>
+            <h3>${esc(snapshot.title)} <span class="muted small">(Posting unavailable)</span></h3>
+            <p class="muted">${esc(snapshot.company)} · ${esc(snapshot.location)}</p>
+            <p class="muted small">Applied ${dateText(app.date)}</p>
+            <details class="archived-job-details">
+              <summary>View saved job description</summary>
+              <p>${esc(snapshot.description)}</p>
+              <div class="skill-tags">${(snapshot.skills || []).map(skill =>
+                `<span class="skill-tag">${esc(skill)}</span>`).join("")}</div>
+            </details>
+          </div>
+          <div class="row">${statusPill(app.status)}</div>
+        </div>`;
+      }
       return `<div class="card application-card">
         <div>
           <h3>${esc(job.title)}</h3>
@@ -748,14 +781,16 @@ function renderEmployerDashboard() {
    CREATE JOB POSTING
 ========================================= */
 
-function renderCreate(editId = null) {
+function renderCreate(editId = null, draftOverride = null) {
   const existing = editId ? getJob(editId) : null;
-  const j = existing || employerDraft || {
+  const j = draftOverride || existing || employerDraft || {
     title: "", duration: "Full-time", location: "",
     region: "Alberta", workType: "Hybrid",
     start: "", end: "", skills: [], description: "",
     deadline: ""
   };
+
+  $("employerTitle").textContent = existing ? "Edit Job Posting" : "Create Job Posting";
 
   $("employerContent").innerHTML = `
     <div class="page-title">
@@ -818,8 +853,9 @@ function renderCreate(editId = null) {
         </label>
       </div>
       <div class="form-actions">
+        <button type="button" id="previewPosting" class="btn outline">Preview Posting</button>
         <button type="button" id="saveDraft" class="btn secondary">Save Draft</button>
-        <button type="submit" class="btn primary">${existing ? "Save Changes" : "Post Job"}</button>
+        <button type="submit" class="btn primary">${existing ? "Update Posting" : "Post Job"}</button>
       </div>
       <p id="createFormError" class="form-error hidden" role="alert" aria-live="polite"></p>
     </form>
@@ -895,26 +931,15 @@ function renderCreate(editId = null) {
         });
       }
       employerDraft = null;
+      editingJobId = null;
       save();
       toast(status === "Draft" ? "Draft saved." : "Job published.");
       showEmployerPage("manage");
     }
 
     if (status === "Published") {
-      openModal(`<div class="modal-header"><h1 id="modalTitle">Review job posting</h1>
-        <p class="muted">Confirm these details before publishing.</p></div>
-        <div class="card"><h2>${esc(data.title)}</h2>
-          <p class="muted">${esc(data.company)} · ${esc(data.location)} · ${esc(data.workType)}</p>
-          <p><strong>Dates:</strong> ${dateText(data.start)}${data.end ? ` – ${dateText(data.end)}` : ""}</p>
-          <p><strong>Application deadline:</strong> ${dateText(data.deadline)}</p>
-          <p><strong>Required skills:</strong> ${esc(data.skills.join(", "))}</p>
-          <p>${esc(data.description)}</p></div>
-        <div class="modal-actions"><button class="btn secondary" data-close>Keep Editing</button>
-          <button class="btn primary" id="confirmPublish">Publish Job</button></div>`);
-      $("confirmPublish").addEventListener("click", () => {
-        closeModal();
-        persistPosting();
-      });
+      employerPreview = { data, editId: existing?.id ?? null };
+      showEmployerPage("preview");
       return;
     }
 
@@ -930,6 +955,12 @@ function renderCreate(editId = null) {
     $("formProgressLabel").textContent = `${percent}% complete`;
   }
 
+  $("previewPosting").addEventListener("click", () => {
+    const data = readForm();
+    if (!validatePosting(data, "Published")) return;
+    employerPreview = { data, editId: existing?.id ?? null };
+    showEmployerPage("preview");
+  });
   $("saveDraft").addEventListener("click", () => savePosting("Draft"));
   $("createForm").addEventListener("submit", e => {
     e.preventDefault();
@@ -938,6 +969,65 @@ function renderCreate(editId = null) {
 
   $("createForm").addEventListener("input", updateProgress);
   updateProgress();
+}
+
+function renderPreview() {
+  if (!employerPreview) return showEmployerPage("create");
+  const { data, editId } = employerPreview;
+  const existing = editId ? getJob(editId) : null;
+  const actionLabel = existing ? "Save Updated Posting" : "Publish Job";
+
+  $("employerContent").innerHTML = `
+    <div class="page-title">
+      <div>
+        <h1>Preview Job Posting</h1>
+        <p class="muted">Review how this posting will appear before it is published.</p>
+      </div>
+      <button class="btn outline" data-return-create="${editId ?? ""}">Back to Editing</button>
+    </div>
+    <article class="card posting-preview">
+      <div class="row between">
+        <div>
+          <p class="muted small">${esc(data.company)}</p>
+          <h2>${esc(data.title)}</h2>
+          <p class="muted">${esc(data.location)} · ${esc(data.region)} · ${esc(data.workType)} · ${esc(data.duration)}</p>
+        </div>
+        ${statusPill(existing?.status || "Preview")}
+      </div>
+      <div class="row muted small" style="margin:20px 0">
+        <span>Starts ${dateText(data.start)}</span>
+        ${data.end ? `<span>Ends ${dateText(data.end)}</span>` : ""}
+        <span>Apply by ${dateText(data.deadline)}</span>
+      </div>
+      <div class="detail-section">
+        <h3>Required Skills</h3>
+        <div class="skill-tags">${data.skills.map(skill => `<span class="skill-tag">${esc(skill)}</span>`).join("")}</div>
+      </div>
+      <div class="detail-section">
+        <h3>Job Description</h3>
+        <p>${esc(data.description)}</p>
+      </div>
+    </article>
+    <div class="form-actions">
+      <button class="btn secondary" data-return-create="${editId ?? ""}">Keep Editing</button>
+      <button class="btn primary" data-confirm-preview>${actionLabel}</button>
+    </div>`;
+}
+
+function publishPreview() {
+  if (!employerPreview) return;
+  const { data, editId } = employerPreview;
+  const existing = editId ? getJob(editId) : null;
+  if (existing) {
+    Object.assign(existing, data, { status: "Published" });
+  } else {
+    state.jobs.push({ ...data, id: state.nextJobId++, status: "Published" });
+  }
+  employerPreview = null;
+  editingJobId = null;
+  save();
+  showEmployerPage("manage");
+  toast(existing ? "Posting updated." : "Job published.");
 }
 
 /* =========================================
@@ -949,7 +1039,7 @@ function renderManage() {
     <div class="page-title">
       <div>
         <h1>Manage Job Postings</h1>
-        <p class="muted">Edit, publish, or close your postings.</p>
+        <p class="muted">Maintain posting content, publishing status, and deadlines.</p>
       </div>
       <button class="btn primary" data-go-employer="create">
         + Create Job
@@ -968,9 +1058,6 @@ function renderManage() {
           </div>
           <div class="row" style="margin-top:16px">
             <button class="btn outline" data-edit-job="${job.id}">Edit</button>
-            <button class="btn outline" data-open-applicants="${job.id}">
-              Applicants (${getApplicants(job.id).length})
-            </button>
             <button class="btn secondary" data-toggle-job="${job.id}">
               ${job.status === "Published" ? "Close Posting" : "Publish"}
             </button>
@@ -990,7 +1077,7 @@ function renderEmployerApplications() {
     <div class="page-title">
       <div>
         <h1>Applications List</h1>
-        <p class="muted">Choose a job to review its applicants.</p>
+        <p class="muted">Review applicants across your job postings.</p>
       </div>
     </div>
     <div class="stack">
@@ -1194,8 +1281,10 @@ document.querySelectorAll("[data-student-page]").forEach(btn => {
 
 // Employer sidebar navigation
 document.querySelectorAll("[data-employer-page]").forEach(btn => {
-  btn.addEventListener("click", () =>
-    showEmployerPage(btn.dataset.employerPage));
+  btn.addEventListener("click", () => {
+    if (btn.dataset.employerPage === "create") editingJobId = null;
+    showEmployerPage(btn.dataset.employerPage);
+  });
 });
 
 // Student search and sort
@@ -1255,7 +1344,18 @@ document.addEventListener("click", e => {
   }
 
   if (target.matches("[data-go-employer]")) {
+    if (target.dataset.goEmployer === "create") editingJobId = null;
     showEmployerPage(target.dataset.goEmployer);
+  }
+
+  if (target.matches("[data-return-create]")) {
+    const editId = target.dataset.returnCreate;
+    editingJobId = editId ? Number(editId) : null;
+    renderCreate(editId ? Number(editId) : null, employerPreview?.data || null);
+  }
+
+  if (target.matches("[data-confirm-preview]")) {
+    publishPreview();
   }
 
   if (target.matches("[data-open-applicants]")) {
@@ -1264,6 +1364,7 @@ document.addEventListener("click", e => {
   }
 
   if (target.matches("[data-edit-job]")) {
+    editingJobId = Number(target.dataset.editJob);
     showEmployerPage("create");
     renderCreate(Number(target.dataset.editJob));
   }
