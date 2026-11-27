@@ -283,6 +283,13 @@ label { font-size: 15px; }
 }
 .archived-job-details { margin-top: 14px; }
 .archived-job-details summary { cursor: pointer; font-weight: 700; }
+.application-job-details {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.application-job-details summary { cursor: pointer; font-weight: 700; }
+.application-job-meta { margin: 12px 0; flex-wrap: wrap; }
 
 /* Employer */
 .employer-header {

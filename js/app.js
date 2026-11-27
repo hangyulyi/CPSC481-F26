@@ -53,6 +53,26 @@ const initialJobs = [
     skills: ["Figma", "Wireframing", "User Research", "Prototyping"],
     description: "Research, prototype and test digital experiences.",
     status: "Published"
+  },
+  {
+    id: 6, title: "Product Design Intern", company: "Veno",
+    location: "Calgary, AB", region: "Alberta",
+    workType: "Hybrid", duration: "Internship",
+    start: "2026-09-01", end: "2026-12-15",
+    deadline: "2026-08-15",
+    skills: ["Figma", "User Research", "Prototyping"],
+    description: "Support product discovery, user research, and prototyping for accessible digital experiences.",
+    status: "Closed"
+  },
+  {
+    id: 7, title: "QA Analyst", company: "Daruk",
+    location: "Calgary, AB", region: "Alberta",
+    workType: "On-site", duration: "Part-time",
+    start: "2026-09-01", end: "2026-11-15",
+    deadline: "2026-10-01",
+    skills: ["Testing", "Quality Assurance"],
+    description: "Test product releases and document quality issues for the engineering team.",
+    status: "Published"
   }
 ];
 
@@ -100,10 +120,14 @@ const defaultState = {
   },
   applications: [
     { id: "student-3", jobId: 3, applicantId: "student",
-      date: "2026-10-15", status: "Under Review" }
+      date: "2026-10-15", status: "Applied" },
+    { id: "student-6", jobId: 6, applicantId: "student",
+      date: "2026-08-10", status: "Under Review" },
+    { id: "student-7", jobId: 7, applicantId: "student",
+      date: "2026-09-20", status: "Under Review" }
   ],
   applicants: sampleApplicants,
-  nextJobId: 6
+  nextJobId: 8
 };
 
 function loadState() {
@@ -306,6 +330,7 @@ function visibleJobs() {
   const q = search.toLowerCase();
   let result = state.jobs.filter(job => {
     if (job.status !== "Published") return false;
+    if (deadlinePassed(job.deadline) && !studentApplication(job.id)) return false;
     const text = [
       job.title, job.company, job.location,
       job.description, ...job.skills
@@ -331,10 +356,15 @@ function visibleJobs() {
 function renderJobs() {
   const jobs = visibleJobs();
   $("resultCount").textContent = `${jobs.length} of ${
-    state.jobs.filter(j => j.status === "Published").length
+    state.jobs.filter(j => j.status === "Published"
+      && (!deadlinePassed(j.deadline) || studentApplication(j.id))).length
   } results`;
 
-  if (!jobs.some(j => j.id === selectedJobId)) {
+  const currentSelectedJob = getJob(selectedJobId);
+  const keepSelectedUnavailableJob = currentSelectedJob
+    && studentApplication(currentSelectedJob.id)
+    && (currentSelectedJob.status !== "Published" || deadlinePassed(currentSelectedJob.deadline));
+  if (!jobs.some(j => j.id === selectedJobId) && !keepSelectedUnavailableJob) {
     selectedJobId = jobs[0]?.id ?? null;
   }
 
@@ -369,7 +399,8 @@ function renderJobs() {
   }).join("") : emptyJobsMessage;
 
   const job = getJob(selectedJobId);
-  if (!job || !jobs.some(j => j.id === job.id)) {
+  const selectedAppliedClosedJob = job && job.status !== "Published" && studentApplication(job.id);
+  if (!job || (!jobs.some(j => j.id === job.id) && !selectedAppliedClosedJob)) {
     $("jobDetail").innerHTML = `<div class="empty">Select a job.</div>`;
     return;
   }
@@ -385,7 +416,9 @@ function renderJobs() {
       <span>${esc(job.duration)}</span>
       <span>${esc(job.location)}</span>
       <span>${esc(job.workType)}</span>
+      ${job.status !== "Published" ? `<span>${esc(job.status)} posting</span>` : ""}
       <span>Deadline: ${dateText(job.deadline)}</span>
+      <span>${deadlineText(job.deadline)}</span>
     </div>
     <div class="detail-section match-summary">
       <div>${ring(m.percent, true)}
@@ -476,13 +509,23 @@ function renderStudentApplications() {
           <h3>${esc(job.title)}</h3>
           <p class="muted">${esc(job.company)} · ${esc(job.location)}</p>
           <p class="muted small">Applied ${dateText(app.date)}</p>
+          <details class="application-job-details">
+            <summary>View job details</summary>
+            <div class="row muted small application-job-meta">
+              <span>${esc(job.duration)}</span>
+              <span>${esc(job.workType)}</span>
+              ${job.status !== "Published" ? `<span>${esc(job.status)} posting</span>` : ""}
+              <span>Deadline: ${dateText(job.deadline)}</span>
+              <span>${deadlineText(job.deadline)}</span>
+            </div>
+            <p>${esc(job.description)}</p>
+            <h4>Required skills</h4>
+            <div class="skill-tags">
+              ${(job.skills || []).map(skill => `<span class="skill-tag">${esc(skill)}</span>`).join("")}
+            </div>
+          </details>
         </div>
-        <div class="row">
-          ${statusPill(app.status)}
-          <button class="btn outline" data-view-student-job="${job.id}">
-            View Job
-          </button>
-        </div>
+        <div class="row">${statusPill(app.status)}</div>
       </div>`;
     }).join("")
     : `<div class="card empty">No applications found.</div>`;
@@ -1324,15 +1367,6 @@ document.addEventListener("click", e => {
   if (target.matches("[data-select-job]")) {
     selectedJobId = Number(target.dataset.selectJob);
     renderJobs();
-  }
-
-  if (target.matches("[data-view-student-job]")) {
-    selectedJobId = Number(target.dataset.viewStudentJob);
-    search = "";
-    filters = { durations: [], regions: [], workTypes: [] };
-    $("jobSearch").value = "";
-    renderFilterChips();
-    showStudentPage("jobs");
   }
 
   if (target.matches("[data-clear-search]")) {
