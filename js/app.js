@@ -537,7 +537,7 @@ function openProfile() {
             <input name="phone" type="tel" required inputmode="numeric"
               pattern="\\([0-9]{3}\\) [0-9]{3}-[0-9]{4}" maxlength="14"
               placeholder="e.g. (403) 555-0123" value="${esc(p.phone)}">
-            <span class="muted small">Enter a 10-digit North American phone number.</span>
+            
           </label>
           <label class="field">Preferred location
             <input name="location" value="${esc(p.location)}" placeholder="Calgary, AB">
