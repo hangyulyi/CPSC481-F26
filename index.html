@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elevate | Career Platform</title>
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="./js/courseSkills.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</head>
+<body>
+  <!-- Role selection -->
+  <section id="welcome" class="welcome">
+    <div class="welcome-card">
+      <div class="logo">Elevate.</div>
+      <h1>Welcome to Elevate</h1>
+      <p>Choose a dashboard</p>
+      <div class="role-buttons">
+        <button class="btn primary" data-role="student">
+          Student Dashboard
+        </button>
+        <button class="btn dark" data-role="employer">
+          Employer Dashboard
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Student -->
+  <section id="student" class="hidden">
+    <header class="student-header">
+      <button class="logo logo-button" data-home>Elevate.</button>
+      <nav aria-label="Student navigation">
+        <button class="student-tab active" data-student-page="jobs">
+          Job Board
+        </button>
+        <button class="student-tab" data-student-page="applications">
+          Applications
+        </button>
+      </nav>
+      <!-- <button class="btn outline" data-home>Switch Role</button> -->
+    </header>
+    <main class="student-main">
+      <section id="student-jobs">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <input id="jobSearch" type="search"
+              placeholder="Job title, keyword, or company..."
+              aria-label="Search jobs">
+            <svg viewBox="0 0 24 24" width="21" height="21"
+              fill="none" stroke="currentColor" stroke-width="2.2"
+              aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="7.5"/>
+              <path d="m16.5 16.5 5 5"/>
+            </svg>
+          </div>
+          <button id="filterOpen" class="btn secondary">Filters</button>
+          <button id="profileOpen" class="btn dark">Profile</button>
+        </div>
+        <div id="filterChips" class="filter-chips"></div>
+        <div class="results-row">
+          <span id="resultCount"></span>
+          <label class="sort-control">Sort:
+            <select id="jobSort" aria-label="Sort jobs">
+              <option value="default">Relevance</option>
+              <option value="high">Highest Skill Match</option>
+              <option value="low">Lowest Skill Match</option>
+              <option value="title">Job Title A–Z</option>
+            </select>
+          </label>
+        </div>
+        <div class="job-board">
+          <div id="jobList" class="job-list"></div>
+          <article id="jobDetail" class="job-detail"></article>
+        </div>
+      </section>
+
+      <section id="student-applications" class="hidden">
+        <div class="page-title">
+          <div>
+            <h1>My Applications</h1>
+            <p class="muted">Track your submitted applications.</p>
+          </div>
+          <select id="studentStatus">
+            <option value="all">All Statuses</option>
+            <option>Applied</option>
+            <option>Under Review</option>
+            <option>Interview</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+        <div id="studentApplicationList" class="stack"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- Employer -->
+  <section id="employer" class="hidden">
+    <header class="employer-header">
+      <button class="logo logo-button" data-home>Elevate.</button>
+      <strong id="employerTitle">Dashboard</strong>
+      <!-- <button class="btn outline" data-home>Switch Role</button> -->
+    </header>
+
+    <div class="employer-shell">
+      <aside class="employer-sidebar">
+        <nav aria-label="Employer navigation">
+          <button class="employer-tab active"
+            data-employer-page="dashboard">Dashboard</button>
+          <button class="employer-tab"
+            data-employer-page="create">Create</button>
+          <button class="employer-tab"
+            data-employer-page="applications">Applications</button>
+          <button class="employer-tab"
+            data-employer-page="manage">Manage</button>
+        </nav>
+      </aside>
+      <main id="employerContent" class="employer-content"></main>
+    </div>
+  </section>
+
+  <!-- Shared overlay -->
+  <div id="modal" class="modal-backdrop hidden">
+    <div class="modal-panel" role="dialog"
+      aria-modal="true" aria-labelledby="modalTitle">
+      <button id="modalClose" class="modal-close"
+        aria-label="Close dialog">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+</body>
+</html>
