@@ -1,7 +1,7 @@
 # CPSC 481 - F26
 ## Elevate Refactor
 
-The prototype uses browser `localStorage` to save changes during the demo.
+Changes are kept in memory while the page is open. Reloading the page or opening it again starts a fresh demo for that browser visit; no user data is stored in the browser.
 
 ## Student Dashboard
 
@@ -78,4 +78,4 @@ Applicant skill evidence is separated into personal skills, resume evidence, and
 
 ## Resetting demo data
 
-The prototype stores its state in browser `localStorage` under the key `elevate-complete-demo-v2`. To reset the demo, clear site data for the local page in the browser, then reload `index.html`.
+Demo data resets automatically whenever the page is reloaded or opened again. No browser storage cleanup is required.

@@ -106,15 +106,9 @@ const defaultState = {
   nextJobId: 6
 };
 
-const STORAGE_KEY = "elevate-complete-demo-v2";
-
 function loadState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return saved && Array.isArray(saved.jobs) ? saved : structuredClone(defaultState);
-  } catch {
-    return structuredClone(defaultState);
-  }
+  // Keep the prototype session-only: every page load starts with fresh demo data.
+  return structuredClone(defaultState);
 }
 
 const state = loadState();
@@ -134,7 +128,7 @@ let filters = { durations: [], regions: [], workTypes: [] };
 let employerDraft = null;
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  // State is intentionally kept in memory and resets when the page is loaded again.
 }
 
 function esc(value) {
