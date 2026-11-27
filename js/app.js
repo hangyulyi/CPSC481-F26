@@ -821,6 +821,7 @@ function renderCreate(editId = null) {
         <button type="button" id="saveDraft" class="btn secondary">Save Draft</button>
         <button type="submit" class="btn primary">${existing ? "Save Changes" : "Post Job"}</button>
       </div>
+      <p id="createFormError" class="form-error hidden" role="alert" aria-live="polite"></p>
     </form>
   `;
 
@@ -844,19 +845,46 @@ function renderCreate(editId = null) {
     };
   }
 
-  function savePosting(status) {
-    const data = readForm();
-    if (status === "Published" && !$("createForm").reportValidity()) return;
+  function setFormError(message = "") {
+    const error = $("createFormError");
+    error.textContent = message;
+    error.classList.toggle("hidden", !message);
+  }
+
+  function validatePosting(data, status) {
+    setFormError();
+
+    if (status === "Published" && !$("createForm").reportValidity()) {
+      setFormError("Complete all required fields before publishing this job.");
+      return false;
+    }
 
     if (status === "Published" && !data.skills.length) {
-      toast("Add at least one required skill before publishing.");
-      return;
+      setFormError("Add at least one required skill before publishing this job.");
+      return false;
     }
 
     if (data.start && data.end && data.end < data.start) {
-      toast("End date must be after start date.");
-      return;
+      setFormError("The end date must be on or after the start date.");
+      return false;
     }
+
+    if (data.start && data.deadline && data.deadline < data.start) {
+      setFormError("The application deadline must be on or after the start date.");
+      return false;
+    }
+
+    if (status === "Published" && data.deadline && data.deadline < new Date().toISOString().slice(0, 10)) {
+      setFormError("The application deadline must be today or a future date.");
+      return false;
+    }
+
+    return true;
+  }
+
+  function savePosting(status) {
+    const data = readForm();
+    if (!validatePosting(data, status)) return;
 
     function persistPosting() {
       if (existing) {
@@ -1253,6 +1281,14 @@ document.addEventListener("click", e => {
       if (!job.description?.trim()) missing.push("a job description");
       if (job.start && job.end && job.end < job.start) {
         toast("End date must be after start date.");
+        return;
+      }
+      if (job.start && job.deadline && job.deadline < job.start) {
+        toast("Application deadline must be on or after the start date.");
+        return;
+      }
+      if (job.deadline && job.deadline < new Date().toISOString().slice(0, 10)) {
+        toast("Application deadline must be today or a future date.");
         return;
       }
       if (missing.length) {
