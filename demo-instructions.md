@@ -1,5 +1,11 @@
 # Elevate Demonstration and Test Instructions
 
+Rohil Singh Dhillon
+Arsalan Khaleel
+Rhishik Roy
+Fateh Ali Syed Bukhari	
+Hangyul Yi
+
 This document is an exact walkthrough for demonstrating the implemented Elevate redesign.
 
 ## Before starting
